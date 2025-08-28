@@ -5,7 +5,8 @@ def Download(link: str) -> str:
     ydl_opts = {
         "windowsfilenames": True,
         'format': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
-        'merge_output_format': 'mp4'
+        'merge_output_format': 'mp4',
+        "cookies": "cookies.txt",  # <- archivo con tus cookies exportadas
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(link, download=True)
@@ -18,7 +19,8 @@ def DownloadOnlyMP4(link: str) -> str:
         "windowsfilenames": True,
         'format': 'bestvideo[ext=mp4]+bestaudio/best[ext=mp4]',
         'merge_output_format': 'mp4',
-        'noplaylist': True
+        'noplaylist': True,
+        "cookies": "cookies.txt",  # <- archivo con tus cookies exportadas
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(link, download=True)
@@ -31,6 +33,7 @@ def DownloadOnlyMP3(link: str) -> str:
         "windowsfilenames": True,
         "format": "bestaudio/best",
         "noplaylist": True,
+        "cookies": "cookies.txt",  # <- archivo con tus cookies exportadas
         "postprocessors": [{
             "key": "FFmpegExtractAudio",
             "preferredcodec": "mp3",
