@@ -17,5 +17,7 @@ RUN pip install -r requirements.txt
 COPY . .
 
 # Render expone $PORT. Gunicorn debe bindear a ese puerto.
-# O podés dejarlo vacío acá y configurar el "Start Command" en Render.
-CMD gunicorn server_backend:app --bind 0.0.0.0:$PORT --timeout 600
+# 1 worker + varios threads: el estado de los jobs vive en memoria del proceso,
+# asi que POST /descargar y GET /progreso deben caer en el mismo worker.
+# --timeout alto porque las descargas/merge grandes tardan.
+CMD gunicorn server_backend:app --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 600

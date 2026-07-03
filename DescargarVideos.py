@@ -1,55 +1,72 @@
-import yt_dlp
 import os
+import yt_dlp
 
-def Download(link: str) -> str:
-    ydl_opts = {
-        "windowsfilenames": True,
-        'format': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
-        'merge_output_format': 'mp4',
-        "cookies": "cookies.txt",  # <- archivo con tus cookies exportadas
-    }
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(link, download=True)
-        filepath = ydl.prepare_filename(info)
-        filepath = os.path.splitext(filepath)[0] + ".mp4"
-        return filepath
+# cookies.txt es opcional. Si el archivo existe (o se define COOKIES_FILE),
+# yt-dlp lo usa; si no, sigue sin cookies en vez de romper como antes.
+COOKIES_FILE = os.environ.get("COOKIES_FILE", "cookies.txt")
 
-def DownloadOnlyMP4(link: str) -> str:
-    ydl_opts = {
-        "windowsfilenames": True,
-        'format': 'bestvideo[ext=mp4]+bestaudio/best[ext=mp4]',
-        'merge_output_format': 'mp4',
-        'noplaylist': True,
-        "cookies": "cookies.txt",  # <- archivo con tus cookies exportadas
-    }
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(link, download=True)
-        filepath = ydl.prepare_filename(info)
-        filepath = os.path.splitext(filepath)[0] + ".mp4"
-        return filepath
 
-def DownloadOnlyMP3(link: str) -> str:
-    ydl_opts = {
+def _base_opts(outdir: str, progress_hook=None) -> dict:
+    opts = {
         "windowsfilenames": True,
-        "format": "bestaudio/best",
         "noplaylist": True,
-        "cookies": "cookies.txt",  # <- archivo con tus cookies exportadas
+        "overwrites": True,
+        "outtmpl": os.path.join(outdir, "%(title)s.%(ext)s"),
+        "quiet": True,
+        "no_warnings": True,
+    }
+    if os.path.exists(COOKIES_FILE):
+        opts["cookiefile"] = COOKIES_FILE
+    if progress_hook:
+        opts["progress_hooks"] = [progress_hook]
+    return opts
+
+
+def Download(link: str, outdir: str = "downloads", progress_hook=None) -> str:
+    opts = _base_opts(outdir, progress_hook)
+    opts.update({
+        "format": "bestvideo[vcodec!*=av01][ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+        "merge_output_format": "mp4",
+    })
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(link, download=True)
+        filepath = ydl.prepare_filename(info)
+        return os.path.splitext(filepath)[0] + ".mp4"
+
+
+def DownloadOnlyMP4(link: str, outdir: str = "downloads", progress_hook=None) -> str:
+    opts = _base_opts(outdir, progress_hook)
+    opts.update({
+        "format": "bestvideo[ext=mp4]+bestaudio/best[ext=mp4]/best",
+        "merge_output_format": "mp4",
+    })
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(link, download=True)
+        filepath = ydl.prepare_filename(info)
+        return os.path.splitext(filepath)[0] + ".mp4"
+
+
+def DownloadOnlyMP3(link: str, outdir: str = "downloads", progress_hook=None) -> str:
+    opts = _base_opts(outdir, progress_hook)
+    opts.update({
+        "format": "bestaudio/best",
         "postprocessors": [{
             "key": "FFmpegExtractAudio",
             "preferredcodec": "mp3",
             "preferredquality": "192",
-        }]
-    }
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        }],
+    })
+    with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(link, download=True)
         filepath = ydl.prepare_filename(info)
-        filepath = os.path.splitext(filepath)[0] + ".mp3"
-        return filepath
+        return os.path.splitext(filepath)[0] + ".mp3"
 
-def CentroDescargas(formato, link: str) -> str:
+
+def CentroDescargas(formato: str, link: str, outdir: str = "downloads", progress_hook=None) -> str:
     if formato == "full":
-        return Download(link)
+        return Download(link, outdir, progress_hook)
     if formato == "mp4":
-        return DownloadOnlyMP4(link)
+        return DownloadOnlyMP4(link, outdir, progress_hook)
     if formato == "mp3":
-        return DownloadOnlyMP3(link)
+        return DownloadOnlyMP3(link, outdir, progress_hook)
+    raise ValueError(f"Formato desconocido: {formato}")

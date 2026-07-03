@@ -1,0 +1,10 @@
+# Blueprint opcional para Render. Podes crear el servicio a mano en el dashboard
+# (New > Web Service > Docker) o usar este archivo con "New > Blueprint".
+services:
+  - type: web
+    name: descargar-youtube-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /
+    autoDeploy: true
